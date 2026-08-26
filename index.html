@@ -318,24 +318,85 @@
             }
         }
 
-        // --- GÜVENLİ KULLANICI OLUŞTURMA (ADMIN ŞİFRELİ) ---
-        document.getElementById('registerSubmitBtn').addEventListener('click', () => {
-            const user = document.getElementById('regUsernameInput').value.trim().toLowerCase();
-            const pass = document.getElementById('regPasswordInput').value;
-            if(!user || !pass) { alert('Boş alan bırakmayın!'); return; }
-            if(USERS[user]) { alert('Bu kullanıcı adı zaten alınmış!'); return; }
-            
-            var adminSifreKontrol = prompt("Yeni kullanıcı tanımlamak için lütfen Yönetici şifresini girin:");
-            if (adminSifreKontrol !== USERS['admin'].pass) {
-                alert("Yetkisiz Erişim! Yönetici şifresi hatalı.");
-                return;
-            }
+        // --- GÜVENLİ KULLANICI OLUŞTURMA (FIREBASE DESTEKLİ) ---
+document.getElementById('registerSubmitBtn').addEventListener('click', async () => {
+    const user = document.getElementById('regUsernameInput').value.trim().toLowerCase();
+    const pass = document.getElementById('regPasswordInput').value;
+    if(!user || !pass) { alert('Boş alan bırakmayın!'); return; }
+    if(USERS[user]) { alert('Bu kullanıcı adı zaten alınmış!'); return; }
+    
+    // Admin Şifre Kontrolü (Firebase'deki admin şifresini kontrol eder)
+    const adminPass = USERS['admin'] ? USERS['admin'].pass : '1234';
+    var adminSifreKontrol = prompt("Yeni kullanıcı tanımlamak için lütfen Yönetici şifresini girin:");
+    
+    if (adminSifreKontrol !== adminPass) {
+        alert("Yetkisiz Erişim! Yönetici şifresi hatalı.");
+        return;
+    }
 
-            USERS[user] = { pass: pass, role: 'USER' };
-            localStorage.setItem('portal_users', JSON.stringify(USERS));
-            alert('Kullanıcı hesabı başarıyla oluşturuldu! Giriş yapabilirsiniz.');
-            switchModalTab('login');
+    // FIREBASE'E KAYDET
+    try {
+        await db.collection("users").doc(user).set({
+            pass: pass,
+            role: 'USER'
         });
+        alert('Kullanıcı hesabı başarıyla Firebase veritabanına oluşturuldu!');
+        switchModalTab('login');
+    } catch (error) {
+        alert("Kayıt oluşturulurken hata: " + error.message);
+    }
+});
+
+// --- KULLANICI ŞİFRE DEĞİŞTİRME (FIREBASE DESTEKLİ) ---
+document.getElementById('changePassSubmitBtn').addEventListener('click', async () => {
+    const user = document.getElementById('cpUsernameInput').value.trim().toLowerCase();
+    const oldPass = document.getElementById('cpOldPasswordInput').value;
+    const newPass = document.getElementById('cpNewPasswordInput').value;
+
+    if(!user || !oldPass || !newPass) { alert('Lütfen tüm alanları doldurun!'); return; }
+    if(!USERS[user]) { alert('Böyle bir kullanıcı bulunamadı!'); return; }
+    if(USERS[user].pass !== oldPass) { alert('Mevcut şifreniz hatalı!'); return; }
+
+    // FIREBASE ÜZERİNDE GÜNCELLE
+    try {
+        await db.collection("users").doc(user).update({
+            pass: newPass
+        });
+        alert('Şifreniz Firebase üzerinde güncellendi! Yeni şifrenizle giriş yapabilirsiniz.');
+        switchModalTab('login');
+        
+        document.getElementById('cpUsernameInput').value = '';
+        document.getElementById('cpOldPasswordInput').value = '';
+        document.getElementById('cpNewPasswordInput').value = '';
+    } catch (error) {
+        alert("Şifre güncellenirken hata: " + error.message);
+    }
+});
+
+// --- BULUTTAN KULLANICILARI CANLI DİNLEME (DÜZELTİLMİŞ) ---
+function initRealtimeSync() {
+    db.collection("users").onSnapshot((snapshot) => {
+        USERS = {}; // Her güncellemede sıfırla
+        snapshot.forEach((doc) => {
+            USERS[doc.id] = doc.data(); // Doğrudan Firebase'deki belgeleri yükle
+        });
+        
+        // Eğer Firebase'de hiç admin belgesi yoksa varsayılan ekle
+        if(!USERS['admin']) {
+            USERS['admin'] = { pass: '1234', role: 'ADMIN' };
+        }
+        updateUI();
+    });
+
+    db.collection("game_logs").orderBy("date", "desc").onSnapshot((snapshot) => {
+        ALL_LOGS = [];
+        snapshot.forEach((doc) => {
+            ALL_LOGS.push(doc.data());
+        });
+        if(document.getElementById('btn3').classList.contains('active')) istatistikYenile();
+        if(document.getElementById('btn4').classList.contains('active')) gecmisOyunlariListele();
+    });
+}
 
 
         // --- KULLANICI ŞİFRE DEĞİŞTİRME ---
