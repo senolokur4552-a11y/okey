@@ -772,11 +772,21 @@ function hesaplaVeBasEnler() {
         createCard("Tek Elde Yıkılan (En Büyük El)", "🌋", tekAtistaYikilan.name, `${tekAtistaYikilan.value} Ceza`, "#721c24") +
         createCard("Sünger (En Çok Ceza Yiyen)", "🧽", enCokBatan.name, `${enCokBatan.value} Toplam`, "#bd2130") +
         createCard("Halı Altı Eden (En Az Ceza Yiyen)", "🧼", enAzCezaYiyen.name, `${enAzCezaYiyen.value} Toplam`, "#28a745");
-}        function kur(tid, targetId) {
-            var head = '<tr><th class="col-el">EL</th>';
-            var lowHead = '<tr><th class="col-el">GİR</th>';
-            var tRow = '<td class="col-el">TOP</td>';
-            var historyCells = '<td class="col-el">•</td>';
+}        
+
+		// Seçili kutuya sadece 'x' karakteri ekleyen yalın fonksiyon
+function addXToInput() {
+    var activeInput = document.activeElement;
+    if (activeInput && activeInput.tagName === 'INPUT') {
+        activeInput.value += 'x';
+    }
+}
+
+function kur(tid, targetId) {
+    var head = '<tr><th class="col-el">EL</th>';
+    var lowHead = '<tr><th class="col-el" style="padding:2px;"><button type="button" onmousedown="event.preventDefault(); addXToInput();" style="background:#ffdd57; border:1px solid #ccc; font-weight:bold; border-radius:4px; padding:2px 6px; cursor:pointer; font-size:11px;">+x</button></th>';
+    var tRow = '<td class="col-el">TOP</td>';
+    var historyCells = '<td class="col-el">•</td>';
 
            for(var i=0; i<cfg.p; i++) {
     head += '<th><input placeholder="Oyuncu '+(i+1)+'" class="name-2-' + i + ' name-input"></th>';
