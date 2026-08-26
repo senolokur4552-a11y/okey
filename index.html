@@ -232,6 +232,8 @@
     </main>
 
     <script>
+
+		
         // --- 1. FIREBASE BAĞLANTI BİLGİLERİ ---
         const firebaseConfig = {
           apiKey: "AIzaSyBS_RtpUjjyT3AtapCh8TituSDrdd9VT9k",
@@ -316,27 +318,27 @@
             }
         }
 
-        // --- HESAP OLUŞTURMA (BULUTA YAZAR) ---
+        // --- GÜVENLİ KULLANICI OLUŞTURMA (ADMIN ŞİFRELİ) ---
         document.getElementById('registerSubmitBtn').addEventListener('click', () => {
             const user = document.getElementById('regUsernameInput').value.trim().toLowerCase();
             const pass = document.getElementById('regPasswordInput').value;
             if(!user || !pass) { alert('Boş alan bırakmayın!'); return; }
             if(USERS[user]) { alert('Bu kullanıcı adı zaten alınmış!'); return; }
             
-            var adminSifreKontrol = prompt("Yeni kullanıcı tanımlamak için lütfen ADMIN şifresini girin:");
+            var adminSifreKontrol = prompt("Yeni kullanıcı tanımlamak için lütfen Yönetici şifresini girin:");
             if (adminSifreKontrol !== USERS['admin'].pass) {
-                alert("Yetkisiz Erişim! Admin şifresi hatalı.");
+                alert("Yetkisiz Erişim! Yönetici şifresi hatalı.");
                 return;
             }
 
-            db.collection("users").doc(user).set({ pass: pass, role: 'USER' })
-            .then(() => {
-                alert('Kullanıcı hesabı başarıyla bulutta oluşturuldu! Giriş yapabilirsiniz.');
-                switchModalTab('login');
-            });
+            USERS[user] = { pass: pass, role: 'USER' };
+            localStorage.setItem('portal_users', JSON.stringify(USERS));
+            alert('Kullanıcı hesabı başarıyla oluşturuldu! Giriş yapabilirsiniz.');
+            switchModalTab('login');
         });
 
-        // --- ŞİFRE DEĞİŞTİRME (BULUTTA GÜNCELER) ---
+
+        // --- KULLANICI ŞİFRE DEĞİŞTİRME ---
         document.getElementById('changePassSubmitBtn').addEventListener('click', () => {
             const user = document.getElementById('cpUsernameInput').value.trim().toLowerCase();
             const oldPass = document.getElementById('cpOldPasswordInput').value;
@@ -346,15 +348,17 @@
             if(!USERS[user]) { alert('Böyle bir kullanıcı bulunamadı!'); return; }
             if(USERS[user].pass !== oldPass) { alert('Mevcut şifreniz hatalı!'); return; }
 
-            db.collection("users").doc(user).update({ pass: newPass })
-            .then(() => {
-                alert('Şifreniz başarıyla güncellendi!');
-                switchModalTab('login');
-                document.getElementById('cpUsernameInput').value = '';
-                document.getElementById('cpOldPasswordInput').value = '';
-                document.getElementById('cpNewPasswordInput').value = '';
-            });
+            USERS[user].pass = newPass;
+            localStorage.setItem('portal_users', JSON.stringify(USERS));
+            alert('Şifreniz başarıyla güncellendi! Yeni şifrenizle giriş yapabilirsiniz.');
+            switchModalTab('login');
+            
+            document.getElementById('cpUsernameInput').value = '';
+            document.getElementById('cpOldPasswordInput').value = '';
+            document.getElementById('cpNewPasswordInput').value = '';
         });
+
+  
 
         document.getElementById('loginSubmitBtn').addEventListener('click', () => {
             const user = document.getElementById('usernameInput').value.trim().toLowerCase();
@@ -377,41 +381,25 @@
 
         function updateUI() {
             const currentUser = sessionStorage.getItem('currentUser');
+            const authHeaderArea = document.getElementById('authHeaderArea');
             const setupLoginArea = document.getElementById('setupLoginArea');
             
-            // Üst header alanını temiz tutuyoruz
-            document.getElementById('authHeaderArea').innerHTML = '';
-
-            // Sekmeler alanını bulup çıkış butonunu oraya dinamik ekleyeceğiz
-            const tabsContainer = document.querySelector('.tabs');
-            
-            // Varsa eski çıkış butonunu temizle
-            const oldLogoutBtn = document.getElementById('dynamicLogoutBtn');
-            if(oldLogoutBtn) oldLogoutBtn.remove();
-
             if (currentUser) {
+                authHeaderArea.innerHTML = `<button class="logout-btn-top" onclick="logout()">Çıkış (${currentUser.toUpperCase()})</button>`;
                 if(setupLoginArea) {
-                    setupLoginArea.innerHTML = `<span style="color:#28a745; font-weight:bold; font-size:1.1rem;">✓ Oturum Açık: ${currentUser.toUpperCase()}</span>`;
-                }
-                
-                // Mobilde en rahat erişilen yer: Sekmelerin hemen yanı!
-                if(tabsContainer) {
-                    const logoutBtn = document.createElement('button');
-                    logoutBtn.id = 'dynamicLogoutBtn';
-                    logoutBtn.innerText = '❌ Kapat';
-                    logoutBtn.style.cssText = 'background:#e74c3c; color:fff; border:none; padding:0 8px; font-weight:bold; border-radius:6px; font-size:11px; cursor:pointer; height:31px;';
-                    logoutBtn.onclick = logout;
-                    tabsContainer.appendChild(logoutBtn);
+                    setupLoginArea.innerHTML = `<span style="color:#28a745; font-weight:bold;">✓ Giriş Yapıldı: ${currentUser.toUpperCase()}</span><br>
+                    <button onclick="logout()" style="background:#dc3545; color:white; border:none; padding:3px 8px; font-size:11px; margin-top:5px; border-radius:4px; cursor:pointer;">Oturumu Kapat</button>`;
                 }
             } else {
+                authHeaderArea.innerHTML = `<button class="auth-top-btn" id="openLoginModalBtn">🔑 Üye İşlemleri</button>`;
                 if(setupLoginArea) {
-                    setupLoginArea.innerHTML = `
-                        <span style="color:#ff3b30; font-weight:bold; display:block; margin-bottom:10px; font-size:0.95rem;">⚠️ Ortak Veritabanı İçin Giriş Yapın</span>
-                        <button id="setupLoginBtn" style="width:100%; background:#ffdd57; color:#333; border:none; font-weight:bold; padding:12px; border-radius:8px; cursor:pointer; font-size:14px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">🔑 GİRİŞ YAP / HESAP AÇ</button>
-                    `;
+                    setupLoginArea.innerHTML = `<span style="color:#ff3b30; font-weight:bold; display:block; margin-bottom:4px;">⚠️ İstatistik için giriş gerekli</span>
+                    <button id="setupLoginBtn" style="background:#ffdd57; color:#333; border:none; font-weight:bold; padding:6px 12px; border-radius:4px; cursor:pointer; font-size:12px;">🔑 Giriş Yap / Kayıt Ol</button>`;
                 }
             }
         }
+        updateUI();
+
 
         // --- OKEY SKOR SİSTEMİ ---
         var cfg = { p: 4, e: 9, v: 250 };
@@ -891,6 +879,7 @@ document.addEventListener('focusin', function(e) {
         sonSecilenInput = e.target;
     }
 });
+
 
 function ortakXEkle() {
     // Önce aktifi, yoksa hafızadaki son seçilen kutuyu al
